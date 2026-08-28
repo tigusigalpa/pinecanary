@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PineCanary observation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "strategy_version", "script_revision", "config", "symbol", "timeframe", "bar_open_ms", "bar_close_ms", "evaluated_at_ms", "decision", "signal", "price"],
+  "properties": {
+    "schema": {"const": "pinecanary.observation.v1"},
+    "strategy_version": {"type": "string", "minLength": 1}, "script_revision": {"type": "string", "minLength": 1},
+    "config": {"type": "object", "minProperties": 1, "maxProperties": 32, "additionalProperties": {"type": "string", "maxLength": 128}},
+    "symbol": {"type": "string", "minLength": 1}, "timeframe": {"type": "string", "minLength": 1},
+    "bar_open_ms": {"type": "string", "pattern": "^-?[0-9]+$"}, "bar_close_ms": {"type": "string", "pattern": "^-?[0-9]+$"}, "evaluated_at_ms": {"type": "string", "pattern": "^-?[0-9]+$"},
+    "decision": {"enum": ["none", "enter_long", "enter_short", "exit_long", "exit_short"]}, "signal": {"type": "string", "minLength": 1},
+    "price": {"type": "string", "pattern": "^-?(0|[0-9]+)(\\.[0-9]+)?$"},
+    "metrics": {"type": "object", "maxProperties": 32, "additionalProperties": {"type": "string", "pattern": "^-?(0|[0-9]+)(\\.[0-9]+)?$"}}
+  }
+}

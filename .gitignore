@@ -1,0 +1,9 @@
+data/
+pinecanary
+pinecanary.exe
+*.db
+*.db-shm
+*.db-wal
+.gocache/
+.gomodcache/
+.gopath/

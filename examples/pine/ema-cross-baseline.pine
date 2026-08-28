@@ -1,0 +1,13 @@
+//@version=6
+indicator("PineCanary EMA cross — baseline", overlay = true)
+fastLength = input.int(9, "Fast length", minval = 1)
+slowLength = input.int(21, "Slow length", minval = 1)
+fast = ta.ema(close, fastLength)
+slow = ta.ema(close, slowLength)
+decision = ta.crossover(fast, slow) ? "enter_long" : "none"
+signal = decision == "enter_long" ? "ema_cross_up" : "none"
+if barstate.isconfirmed
+    payload = '{"schema":"pinecanary.observation.v1","strategy_version":"1.0.0","script_revision":"git:baseline","config":{"fast_length":"' + str.tostring(fastLength) + '","slow_length":"' + str.tostring(slowLength) + '","confirmation":"bar_close"},"symbol":"' + syminfo.tickerid + '","timeframe":"' + timeframe.period + '","bar_open_ms":"' + str.tostring(time) + '","bar_close_ms":"' + str.tostring(time_close) + '","evaluated_at_ms":"' + str.tostring(timenow) + '","decision":"' + decision + '","signal":"' + signal + '","price":"' + str.tostring(close) + '","metrics":{"fast_ema":"' + str.tostring(fast) + '","slow_ema":"' + str.tostring(slow) + '"}}'
+    if str.length(payload) > 8192
+        runtime.error("PineCanary observation exceeds 8192 characters")
+    alert(payload, alert.freq_once_per_bar_close)

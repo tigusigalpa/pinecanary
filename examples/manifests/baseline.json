@@ -1,0 +1,1 @@
+{"schema":"pinecanary.manifest.v1","project":"ema-cross","variant":"baseline","strategy_version":"1.0.0","script_revision":"git:baseline","inputs":{"fast_length":"9","slow_length":"21","confirmation":"bar_close"},"comparison_profile":"default"}

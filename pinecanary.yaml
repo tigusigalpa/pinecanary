@@ -1,0 +1,12 @@
+server:
+  listen: 127.0.0.1:8080
+  public_base_url: http://127.0.0.1:8080
+  max_body_bytes: 65536
+storage:
+  sqlite_path: ./data/pinecanary.db
+contract:
+  target_emitter_chars: 8192
+  max_config_fields: 32
+  max_metrics: 32
+  max_key_chars: 64
+  max_value_chars: 128

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PineCanary manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "project", "variant", "strategy_version", "script_revision", "inputs", "comparison_profile"],
+  "properties": {
+    "schema": {"const": "pinecanary.manifest.v1"},
+    "project": {"type": "string", "minLength": 1},
+    "variant": {"type": "string", "minLength": 1},
+    "strategy_version": {"type": "string", "minLength": 1},
+    "script_revision": {"type": "string", "minLength": 1},
+    "comparison_profile": {"type": "string", "minLength": 1},
+    "inputs": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}}
+  }
+}
