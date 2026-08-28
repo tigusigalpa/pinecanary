@@ -1,6 +1,6 @@
 data/
-pinecanary
-pinecanary.exe
+/pinecanary
+/pinecanary.exe
 dist/
 *.db
 *.db-shm
