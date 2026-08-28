@@ -1,5 +1,7 @@
 # PineCanary
 
+[![CI](https://github.com/tigusigalpa/pinecanary/actions/workflows/ci.yml/badge.svg)](https://github.com/tigusigalpa/pinecanary/actions/workflows/ci.yml)
+
 PineCanary is a self-hosted live behavioral regression and canary-testing lab for Pine Script. Run a baseline and candidate side by side, correlate their closed-bar observations, and see where server-side alert behavior diverges.
 
 It is not a trading bot, broker/exchange executor, market-data collector, backtester, webhook relay, service watchdog, or TradingView browser automation tool. PineCanary compares behavior; it does not prove profitability.
@@ -33,10 +35,12 @@ Both scripts emit exactly one observation only on a confirmed closed bar, includ
 
 Decisions are the closed enum `none`, `enter_long`, `enter_short`, `exit_long`, and `exit_short`. `enter_long` against `enter_short` is `direction_conflict`; `exit_long` against `enter_short` is `decision_drift`. The current exact profile also reports changed metric keys or values as `metric_drift`.
 
-The JSON contracts are published in [schema](/schema). See [security notes](docs/security.md) before exposing the ingest endpoint. A live pair consumes two technical alerts for every symbol/timeframe. Create the two alerts manually with the TradingView condition **Any alert() function call**; changing a script or its inputs requires recreating its alert.
+The JSON contracts are published as [manifest v1](schema/manifest-v1.schema.json) and [observation v1](schema/observation-v1.schema.json). See [security notes](docs/security.md) before exposing the ingest endpoint. A live pair consumes two technical alerts for every symbol/timeframe. Create the two alerts manually with the TradingView condition **Any alert() function call**; changing a script or its inputs requires recreating its alert.
 
 ## Limitations and roadmap
 
 `relative_only` behavior has no basis for claiming a bar existed when both variants are silent. Grace deadlines, missing/late observations and append-only later revisions belong to Milestone 2; reports, replay, gates, UI and alert lifecycle tracking follow after that.
 
 PineCanary is an independent open-source project, not affiliated with, endorsed by, or sponsored by TradingView. “TradingView” is used descriptively only.
+
+The source is licensed under [Apache-2.0](LICENSE). Contributions are welcome under the guidelines in [CONTRIBUTING.md](CONTRIBUTING.md).

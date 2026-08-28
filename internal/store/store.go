@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	_ "embed"
@@ -69,8 +70,14 @@ func Open(path string) (*Store, error) {
 }
 func (s *Store) Close() error { return s.db.Close() }
 func defaultID(prefix string) string {
+	b := make([]byte, 12)
+	if _, err := rand.Read(b); err == nil {
+		return prefix + "_" + hex.EncodeToString(b)
+	}
+	// crypto/rand failure is exceptionally rare. This fallback is only for
+	// opaque database IDs and retains more entropy than the former timestamp ID.
 	h := sha256.Sum256([]byte(fmt.Sprintf("%s:%d", prefix, time.Now().UnixNano())))
-	return prefix + "_" + hex.EncodeToString(h[:8])
+	return prefix + "_" + hex.EncodeToString(h[:16])
 }
 func (s *Store) ms() int64 { return s.now().UTC().UnixMilli() }
 

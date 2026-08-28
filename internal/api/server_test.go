@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,7 +17,7 @@ import (
 func TestCompletePathBothArrivalOrders(t *testing.T) {
 	for _, candidateFirst := range []bool{false, true} {
 		t.Run(map[bool]string{false: "baseline_first", true: "candidate_first"}[candidateFirst], func(t *testing.T) {
-			s, err := store.Open(filepath.Join(t.TempDir(), "pinecanary.db"))
+			s, err := store.Open(":memory:")
 			if err != nil {
 				t.Fatal(err)
 			}
