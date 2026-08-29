@@ -1,0 +1,7 @@
+profiles:
+  exact: {}
+  cautious:
+    absolute_tolerance: "0.01"
+    relative_percent: "0.02"
+    price_basis_points: "2"
+    ignored_metrics: []

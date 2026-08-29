@@ -10,3 +10,10 @@ contract:
   max_metrics: 32
   max_key_chars: 64
   max_value_chars: 128
+comparison:
+  workers: 1
+  scan_interval: 1s
+  default_grace: 30s
+  decision_profile: canonical-v1
+  # profile_file: ./examples/comparison.yaml
+  numeric_profile: exact

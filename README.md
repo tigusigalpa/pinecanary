@@ -39,7 +39,9 @@ The JSON contracts are published as [manifest v1](schema/manifest-v1.schema.json
 
 ## Limitations and roadmap
 
-`relative_only` behavior has no basis for claiming a bar existed when both variants are silent. Grace deadlines, missing/late observations and append-only later revisions belong to Milestone 2; reports, replay, gates, UI and alert lifecycle tracking follow after that.
+`relative_only` behavior has no basis for claiming a bar existed when both variants are silent. The server finalizes one-sided slots after their configured grace deadline and preserves append-only revisions if the other observation arrives late. Reports, replay, gates, UI and alert lifecycle tracking follow in later milestones.
+
+Numeric comparison profiles are YAML files. The bundled [example profile](examples/comparison.yaml) demonstrates exact comparison, absolute/relative tolerances, price basis points, and ignored metrics. Set `comparison.profile_file` and `comparison.numeric_profile` in `pinecanary.yaml` to enable one.
 
 PineCanary is an independent open-source project, not affiliated with, endorsed by, or sponsored by TradingView. “TradingView” is used descriptively only.
 

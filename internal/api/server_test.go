@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tigusigalpa/pinecanary/internal/auth"
 	"github.com/tigusigalpa/pinecanary/internal/contract"
@@ -28,7 +29,7 @@ func TestCompletePathBothArrivalOrders(t *testing.T) {
 			}
 			base, baseToken := createVariant(t, ctx, s, "baseline", "1.0.0", "git:base")
 			candidate, candidateToken := createVariant(t, ctx, s, "candidate", "2.0.0", "git:candidate")
-			if _, err = s.StartRun(ctx, "ema-cross", base.Name, candidate.Name, 0); err != nil {
+			if _, err = s.StartRun(ctx, "ema-cross", base.Name, candidate.Name, 30*time.Second); err != nil {
 				t.Fatal(err)
 			}
 			h := Server{Store: s, MaxBodyBytes: 65536, Limits: contract.DefaultLimits()}.Handler()

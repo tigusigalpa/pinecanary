@@ -26,6 +26,14 @@ type Config struct {
 		MaxKeyChars        int `yaml:"max_key_chars"`
 		MaxValueChars      int `yaml:"max_value_chars"`
 	} `yaml:"contract"`
+	Comparison struct {
+		Workers          int    `yaml:"workers"`
+		ScanIntervalText string `yaml:"scan_interval"`
+		DefaultGraceText string `yaml:"default_grace"`
+		DecisionProfile  string `yaml:"decision_profile"`
+		ProfileFile      string `yaml:"profile_file"`
+		NumericProfile   string `yaml:"numeric_profile"`
+	} `yaml:"comparison"`
 }
 
 func Default() Config {
@@ -38,6 +46,11 @@ func Default() Config {
 	c.Contract.MaxMetrics = 32
 	c.Contract.MaxKeyChars = 64
 	c.Contract.MaxValueChars = 128
+	c.Comparison.Workers = 1
+	c.Comparison.ScanIntervalText = "1s"
+	c.Comparison.DefaultGraceText = "30s"
+	c.Comparison.DecisionProfile = "canonical-v1"
+	c.Comparison.NumericProfile = "exact"
 	return c
 }
 func Load(path string) (Config, error) {
@@ -64,5 +77,22 @@ func Validate(c Config) error {
 	if c.Contract.MaxConfigFields < 1 || c.Contract.MaxMetrics < 1 || c.Contract.MaxKeyChars < 1 || c.Contract.MaxValueChars < 1 {
 		return fmt.Errorf("contract limits must be positive")
 	}
+	if c.Comparison.Workers < 1 {
+		return fmt.Errorf("comparison.workers must be positive")
+	}
+	if _, err := time.ParseDuration(c.Comparison.ScanIntervalText); err != nil {
+		return fmt.Errorf("comparison.scan_interval: %w", err)
+	}
+	if _, err := time.ParseDuration(c.Comparison.DefaultGraceText); err != nil {
+		return fmt.Errorf("comparison.default_grace: %w", err)
+	}
 	return nil
+}
+func (c Config) ScanInterval() time.Duration {
+	d, _ := time.ParseDuration(c.Comparison.ScanIntervalText)
+	return d
+}
+func (c Config) DefaultGrace() time.Duration {
+	d, _ := time.ParseDuration(c.Comparison.DefaultGraceText)
+	return d
 }

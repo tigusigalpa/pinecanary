@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sort"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/tigusigalpa/pinecanary/internal/api"
 	"github.com/tigusigalpa/pinecanary/internal/auth"
+	"github.com/tigusigalpa/pinecanary/internal/compare"
 	"github.com/tigusigalpa/pinecanary/internal/config"
 	"github.com/tigusigalpa/pinecanary/internal/contract"
 	"github.com/tigusigalpa/pinecanary/internal/manifest"
@@ -50,6 +52,9 @@ func run(args []string) error {
 		return err
 	}
 	defer s.Close()
+	if err = configureComparisonProfile(s, c); err != nil {
+		return err
+	}
 	ctx := context.Background()
 	switch args[0] {
 	case "project":
@@ -57,7 +62,7 @@ func run(args []string) error {
 	case "variant":
 		return variantCommand(ctx, s, c, args[1:])
 	case "run":
-		return runCommand(ctx, s, args[1:])
+		return runCommand(ctx, s, c, args[1:])
 	case "observation":
 		return observationCommand(ctx, s, args[1:])
 	case "diff":
@@ -73,6 +78,25 @@ func loadConfig(args []string) (config.Config, error) {
 		}
 	}
 	return config.Load(path)
+}
+func configureComparisonProfile(s *store.Store, c config.Config) error {
+	if c.Comparison.ProfileFile == "" {
+		return nil
+	}
+	b, err := os.ReadFile(c.Comparison.ProfileFile)
+	if err != nil {
+		return fmt.Errorf("read comparison profile: %w", err)
+	}
+	profiles, err := compare.LoadProfiles(b)
+	if err != nil {
+		return fmt.Errorf("load comparison profile: %w", err)
+	}
+	p, ok := profiles[c.Comparison.NumericProfile]
+	if !ok {
+		return fmt.Errorf("comparison numeric profile %q not found", c.Comparison.NumericProfile)
+	}
+	s.SetComparisonProfile(p)
+	return nil
 }
 func manifestCommand(a []string) error {
 	if len(a) != 2 {
@@ -211,7 +235,7 @@ func variantCommand(ctx context.Context, s *store.Store, c config.Config, a []st
 	}
 	return fmt.Errorf("unknown variant command")
 }
-func runCommand(ctx context.Context, s *store.Store, a []string) error {
+func runCommand(ctx context.Context, s *store.Store, c config.Config, a []string) error {
 	if len(a) < 1 {
 		return fmt.Errorf("usage: pinecanary run <start|stop|summary>")
 	}
@@ -223,7 +247,7 @@ func runCommand(ctx context.Context, s *store.Store, a []string) error {
 		fs := flag.NewFlagSet("run start", flag.ContinueOnError)
 		base := fs.String("baseline", "", "baseline variant")
 		cand := fs.String("candidate", "", "candidate variant")
-		grace := fs.Duration("grace", 30*time.Second, "pairing grace")
+		grace := fs.Duration("grace", c.DefaultGrace(), "pairing grace")
 		if e := fs.Parse(a[2:]); e != nil {
 			return e
 		}
@@ -244,15 +268,20 @@ func runCommand(ctx context.Context, s *store.Store, a []string) error {
 		if len(a) != 2 {
 			return fmt.Errorf("run id or latest required")
 		}
-		r, e := s.Run(ctx, a[1])
+		summary, e := s.Summary(ctx, a[1])
 		if e != nil {
 			return e
 		}
-		ds, e := s.ListDiffs(ctx, r.ID, "", 100000)
-		if e != nil {
-			return e
+		fmt.Printf("run=%s\npaired_bars=%d\naction_bars=%d\nobserved_slots=%d\n", summary.RunID, summary.PairedBars, summary.ActionBars, summary.ObservedSlots)
+		verdicts := make([]string, 0, len(summary.Verdicts))
+		for verdict := range summary.Verdicts {
+			verdicts = append(verdicts, verdict)
 		}
-		fmt.Printf("run=%s state=%s paired_bars=%d\n", r.ID, r.State, len(ds))
+		sort.Strings(verdicts)
+		for _, verdict := range verdicts {
+			count := summary.Verdicts[verdict]
+			fmt.Printf("%s=%d\n", verdict, count)
+		}
 		return nil
 	}
 	return fmt.Errorf("unknown run command")
@@ -323,11 +352,33 @@ func serve(a []string) error {
 		return e
 	}
 	defer s.Close()
+	if e = configureComparisonProfile(s, c); e != nil {
+		return e
+	}
 	limits := contract.Limits{MaxConfigFields: c.Contract.MaxConfigFields, MaxMetrics: c.Contract.MaxMetrics, MaxKeyChars: c.Contract.MaxKeyChars, MaxValueChars: c.Contract.MaxValueChars}
 	srv := &http.Server{Addr: c.Server.Listen, Handler: api.Server{Store: s, MaxBodyBytes: c.Server.MaxBodyBytes, Limits: limits}.Handler(), ReadTimeout: 2 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	slog.Info("PineCanary serving", "listen", c.Server.Listen)
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	scanCtx, cancelScan := context.WithCancel(context.Background())
+	defer cancelScan()
+	go func() {
+		ticker := time.NewTicker(c.ScanInterval())
+		defer ticker.Stop()
+		for {
+			select {
+			case <-scanCtx.Done():
+				return
+			case <-ticker.C:
+			}
+			finalized, err := s.FinalizeDue(context.Background())
+			if err != nil {
+				slog.Error("comparison deadline scan failed", "error", err)
+			} else if finalized > 0 {
+				slog.Info("comparison slots finalized", "count", finalized)
+			}
+		}
+	}()
 	go func() { <-stop; _ = srv.Close() }()
 	e = srv.ListenAndServe()
 	if errors.Is(e, http.ErrServerClosed) {

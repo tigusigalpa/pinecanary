@@ -31,9 +31,10 @@ jobs:
       - name: Test
         run: go test ./...
       - name: Race test
-        env:
-          CGO_ENABLED: '1'
-        run: go test -race ./...
+        run: |
+          export CGO_ENABLED=1
+          go env CGO_ENABLED
+          go test -race ./...
       - name: Vet
         run: go vet ./...
       - name: Build
